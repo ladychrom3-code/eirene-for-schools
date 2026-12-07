@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Eirene — Teacher Dashboard</title>
+<style>body{font-family:system-ui,sans-serif;background:#ffe6f2;color:#333;max-width:800px;margin:20px auto;padding:0 16px}h1{color:#c2185b}button{background:#d63384;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-size:16px;margin:4px 4px 4px 0}.card{background:#fff;padding:12px;border-radius:8px;margin:12px 0}.alert{background:#e0f2f1;border:2px solid #00796b}.check{background:#fff8e1;border:2px solid #e6a700}.badge{background:#1565c0;color:#fff;padding:2px 8px;border-radius:8px;font-size:13px}.flagBanner{padding:14px;border-radius:8px;margin:12px 0;font-size:18px;font-weight:bold}.flagBanner.red{background:#fde8e8;border:3px solid #b00020;color:#b00020}.flagBanner.amber{background:#fff8e1;border:3px solid #e6a700;color:#7a5c00}.flagBanner.purple{background:#f3e5f5;border:3px solid #6a1b9a;color:#6a1b9a}.flagCardRed{border:3px solid #b00020 !important}.flagCardAmber{border:3px solid #e6a700 !important}.flagCardPurple{border:3px solid #6a1b9a !important}.flagBadgeRed{background:#b00020;color:#fff;padding:2px 8px;border-radius:8px;font-size:13px;font-weight:bold}.flagBadgeAmber{background:#e6a700;color:#333;padding:2px 8px;border-radius:8px;font-size:13px;font-weight:bold}.flagBadgePurple{background:#6a1b9a;color:#fff;padding:2px 8px;border-radius:8px;font-size:13px;font-weight:bold}.flagSeen{background:#fff;color:#333;border:1px solid #999;padding:6px 12px;border-radius:8px;font-size:14px;margin-left:8px}.totals{font-size:18px}.qa{white-space:pre-wrap;font-size:14px}.muted{color:#666;font-size:13px}.deskBanner{padding:14px;border-radius:8px;margin:12px 0;font-size:18px;font-weight:bold;background:#fff3e0;border:3px solid #e65100;color:#bf360c}.teacherQ{font-size:14px;background:#fce4ec;border-left:4px solid #d63384;padding:6px 8px;margin:6px 0;border-radius:4px}</style></head>
+<body>
+<h1>Eirene — Teacher Dashboard</h1>
+<p class="muted">Everything here stays on this school computer. Nothing is sent anywhere.</p>
+<button id="chimeToggle" onclick="toggleChimes()">Chimes: On</button>
+<div id="flags"></div>
+<div id="desk"></div>
+<div class="totals" id="totals">Loading...</div>
+<div id="alerts"></div>
+<h2>Subject</h2>
+<div class="card">
+  <div id="subjectNow">Loading...</div>
+  <select id="subjectSelect" onchange="setSubject()" style="padding:8px;font-size:16px;width:100%;box-sizing:border-box;margin-top:6px">
+    <option value="">No subject picked</option>
+    <option value="Language">Language</option>
+    <option value="Writing">Writing</option>
+    <option value="Reading">Reading</option>
+    <option value="Science">Science</option>
+    <option value="Art">Art</option>
+    <option value="Math">Math</option>
+    <option value="Social Studies">Social Studies</option>
+    <option value="Music">Music</option>
+    <option value="PE">PE</option>
+    <option value="Other">Other</option>
+  </select>
+</div>
+<h2>Session topic</h2>
+<div class="card">
+  <div id="topicNow">Loading...</div>
+  <input id="topicInput" placeholder="e.g. adding two-digit numbers" style="padding:8px;font-size:16px;width:100%;box-sizing:border-box;margin-top:6px">
+  <br>
+  <button onclick="setTopic()">Set topic</button>
+  <button onclick="clearTopic()">Clear topic</button>
+</div>
+<h2>Lesson plan</h2>
+<div class="card">
+  <div id="planNow">Loading...</div>
+  <textarea id="planInput" rows="4" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="Paste a plan in plain words — first line is the topic, then one step per line. e.g. Adding two-digit numbers. Count by tens to 100. Add tens. Add two-digit numbers with carrying."></textarea>
+  <br>
+  <button onclick="savePlan()">Save plan</button>
+  <button onclick="clearPlan()">Clear plan</button>
+  <button id="stepDoneBtn" onclick="stepDone()">Step done</button>
+  <div id="savedPlans" style="margin-top:8px"></div>
+</div>
+<h2>Quiz</h2>
+<div class="card">
+  <div id="quizNow">Loading...</div>
+  <input id="quizStudentInput" placeholder="Student's first name" style="padding:8px;font-size:16px;width:100%;box-sizing:border-box;margin-top:6px">
+  <br>
+  <button onclick="startQuiz()">Start quiz</button>
+  <button onclick="stopQuiz()">Stop quiz</button>
+  <div id="quizList" style="margin-top:8px"></div>
+</div>
+<h2>Textbook</h2>
+<div class="card">
+  <div id="textbookNow">Loading...</div>
+  <div style="margin-top:6px"><a href="/textbook-guide.html" target="_blank">How to add your textbook</a></div>
+  <input id="bookTitleInput" placeholder="Book name (optional — uses the file name if empty)" style="padding:8px;font-size:16px;width:100%;box-sizing:border-box;margin-top:6px">
+  <div style="margin-top:8px">
+    <label>PDF of the book or chapter: <input type="file" id="pdfInput" accept="application/pdf"></label>
+    <button onclick="uploadPdf()">Upload PDF</button>
+  </div>
+  <div style="margin-top:8px">
+    <label>Photos of the pages: <input type="file" id="photoInput" accept="image/*" multiple></label>
+    <button onclick="uploadPhotos()">Upload photos</button>
+  </div>
+  <div id="textbookSetup" class="muted" style="margin-top:6px"></div>
+  <div id="textbookStatus" class="muted" style="margin-top:6px"></div>
+  <div id="textbookList" style="margin-top:8px"></div>
+  <div style="margin-top:10px">
+    <span class="muted">Lessons today:</span>
+    <input id="lessonsInput" placeholder="e.g. 4-6" style="padding:8px;font-size:16px;width:110px;box-sizing:border-box">
+    <button onclick="setLessons()">Set lessons</button>
+    <button onclick="clearLessons()">Clear</button>
+  </div>
+  <div id="lessonsNow" class="muted" style="margin-top:4px"></div>
+</div>
+<div id="checks"></div>
+<h2>Students</h2>
+<div id="students"></div>
+<h2>Whispers sent</h2>
+<div id="whispers"></div>
+<h2>Top topics</h2>
+<div id="topics"></div>
+<button onclick="load()">Refresh</button>
+<button onclick="clearLog()">Start fresh (clear log)</button>
+<script>
+var audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; } }
+  if (audioCtx && audioCtx.state === 'suspended') { audioCtx.resume(); }
+}
+document.addEventListener('click', ensureAudio);
+function chime() {
+  // Short two-tone beep on the teacher's computer. Kids just hear a
+  // chime — the same sound as an email arriving — and never know why.
+  // Returns true only when the tones were actually scheduled, so the
+  // caller knows whether the sound really played.
+  ensureAudio();
+  if (!audioCtx || audioCtx.state !== 'running') { return false; }
+  try {
+    [880, 660].forEach(function (freq, i) {
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.value = 0.15;
+      o.connect(g); g.connect(audioCtx.destination);
+      var t = audioCtx.currentTime + i * 0.18;
+      o.start(t); o.stop(t + 0.16);
+    });
+    return true;
+  } catch (e) { return false; }
+}
+// Shared chime — one sound for ANYTHING new that needs the teacher.
+// Pass a list of items, each with a stable .id: flags, safety alerts,
+// "To check" items — and later, student questions and desk requests
+// (they just feed their items, with ids, into chimeForNew too).
+// Chimes ONCE when any item is new since the last refresh, never on
+// every refresh. If the sound could not play yet (browser still
+// blocking audio until the teacher clicks the page), the items stay
+// unseen so the next refresh retries — a flag is never silently lost.
+var chimedItems = {};
+try { chimedItems = JSON.parse(localStorage.getItem('eirene-chimed-items-v1') || '{}'); } catch (e) { chimedItems = {}; }
+function chimeForNew(items) {
+  var fresh = [];
+  (items || []).forEach(function (it) { if (it && it.id && !chimedItems[it.id]) { fresh.push(it); } });
+  if (!fresh.length) { return; }
+  // Chimes OFF: silence on purpose — mark as seen so turning chimes
+  // back on later does not replay a pile of old sounds.
+  if (!chimesEnabled) {
+    fresh.forEach(function (it) { chimedItems[it.id] = true; });
+    try { localStorage.setItem('eirene-chimed-items-v1', JSON.stringify(chimedItems)); } catch (e) {}
+    return;
+  }
+  // Chimes ON: only mark items as seen if the sound actually played.
+  // Browsers block sound until the teacher clicks the page once, so the
+  // AudioContext may still be suspended when a flag first appears — in
+  // that case leave the items unseen so the next 15-second refresh
+  // retries the chime after the teacher has clicked.
+  if (chime()) {
+    fresh.forEach(function (it) { chimedItems[it.id] = true; });
+    try { localStorage.setItem('eirene-chimed-items-v1', JSON.stringify(chimedItems)); } catch (e) {}
+  }
+}
+// Chimes on/off — the teacher's toggle. Default ON; the choice is saved
+// in localStorage so it survives page refreshes and server restarts.
+// When OFF, chimeForNew still marks new items as seen (so turning
+// chimes back on later does not replay a pile of old sounds) but plays
+// nothing. The toggle button is plain static HTML, never rebuilt by
+// load(), so the 15-second auto-refresh cannot reset it.
+var chimesEnabled = true;
+try { if (localStorage.getItem('eirene-chimes-enabled-v1') === 'off') { chimesEnabled = false; } } catch (e) {}
+function updateChimeToggle() {
+  var b = document.getElementById('chimeToggle');
+  if (b) { b.textContent = chimesEnabled ? 'Chimes: On' : 'Chimes: Off'; }
+}
+function toggleChimes() {
+  chimesEnabled = !chimesEnabled;
+  try { localStorage.setItem('eirene-chimes-enabled-v1', chimesEnabled ? 'on' : 'off'); } catch (e) {}
+  updateChimeToggle();
+}
+function markFlagSeen(id) {
+  fetch('/api/flag-seen', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: id})}).then(function () { load(); });
+}
+function markQuestionSeen(id) {
+  fetch('/api/question-seen', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: id})}).then(function () { load(); });
+}
+async function load() {
+  try {
+    var res = await fetch('/api/dashboard');
+    var d = await res.json();
+    document.getElementById('totals').textContent = d.totals.students + ' students  •  ' + d.totals.questions + ' questions  •  ' + d.totals.stuck + ' stuck  •  ' + d.totals.alerts + ' alerts  •  ' + d.totals.checks + ' to check';
+    var topicLine = document.getElementById('topicNow');
+    if (topicLine) { topicLine.textContent = d.topic ? 'Session topic: ' + d.topic : 'No topic set.'; }
+    var subjectLine = document.getElementById('subjectNow');
+    if (subjectLine) { subjectLine.textContent = d.subject ? 'Subject: ' + d.subject : 'No subject picked.'; }
+    var subjectSel = document.getElementById('subjectSelect');
+    if (subjectSel) { subjectSel.value = d.subject || ''; }
+    var plan = d.plan || null;
+    var planEl = document.getElementById('planNow');
+    if (planEl) {
+      if (!plan || !plan.title) { planEl.textContent = 'No lesson plan set — pick a starter or paste one below.'; }
+      else if (plan.complete) { planEl.textContent = 'Lesson plan: ' + plan.title + ' — plan complete!'; }
+      else if (plan.steps && plan.steps.length) { planEl.textContent = 'Lesson plan: ' + plan.title + ' — Step ' + ((plan.current || 0) + 1) + ' of ' + plan.steps.length + ': ' + plan.steps[plan.current || 0]; }
+      else { planEl.textContent = 'Lesson plan: ' + plan.title; }
+    }
+    var stepBtn = document.getElementById('stepDoneBtn');
+    if (stepBtn) { stepBtn.style.display = (plan && plan.title && !plan.complete) ? '' : 'none'; }
+    window._plans = d.plans || [];
+    var spEl = document.getElementById('savedPlans');
+    if (spEl) {
+      var spHtml = '';
+      window._plans.forEach(function (p, idx) {
+        spHtml += '<button onclick="usePlan(' + idx + ')">' + esc(p.name) + '</button> ';
+      });
+      spEl.innerHTML = spHtml ? '<span class="muted">Saved plans — tap one to load it:</span><br>' + spHtml : '';
+    }
+    var qz = d.quizzes || [];
+    var quizNowEl = document.getElementById('quizNow');
+    if (quizNowEl) {
+      var running = qz.filter(function (q) { return !q.finished; });
+      quizNowEl.textContent = running.length ? running.map(function (q) { return 'Quiz running for ' + q.student + ' — question ' + (q.answered + 1) + ' of ' + q.total + ', ' + q.score + ' right so far.'; }).join(' ') : 'No quiz running. Type a student\'s first name below and tap Start quiz.';
+    }
+    var quizListEl = document.getElementById('quizList');
+    if (quizListEl) {
+      var qHtml = '';
+      qz.forEach(function (q) {
+        qHtml += '<div style="margin:6px 0"><b>' + esc(q.student) + '</b> — ' + q.score + ' of ' + q.total + ' right, ' + q.answered + ' answered' + (q.finished ? (q.stopped ? ' (stopped early)' : ' (finished)') : ' (in progress)') + '</div>';
+      });
+      quizListEl.innerHTML = qHtml;
+    }
+    var tb = d.textbook || {};
+    window._textbooks = tb.books || [];
+    var curBook = null;
+    window._textbooks.forEach(function (b) { if (b.id === tb.current) { curBook = b; } });
+    var tbNow = document.getElementById('textbookNow');
+    if (tbNow) {
+      tbNow.textContent = curBook ? 'Textbook: ' + curBook.title + ' — ' + curBook.pages + ' pages.' : 'No textbook loaded yet — upload a PDF or photos below.';
+    }
+    var tbList = document.getElementById('textbookList');
+    if (tbList) {
+      var tbHtml = '';
+      window._textbooks.forEach(function (b, idx) {
+        tbHtml += '<div style="margin:4px 0">' + esc(b.title) + ' (' + esc(b.source) + ', ' + b.pages + ' pages)' +
+          (b.id === tb.current ? ' <span class="muted">— in use</span>' : ' <button onclick="selectBook(' + idx + ')">Use this book</button>') +
+          ' <button onclick="removeBook(' + idx + ')">Remove</button></div>';
+      });
+      tbList.innerHTML = tbHtml;
+    }
+    var setupEl = document.getElementById('textbookSetup');
+    if (setupEl) {
+      var notes = [];
+      if (tb.pdf_engine === 'basic') { notes.push('PDF reading is basic on this computer — some books may not read. The person who runs Eirene can fix it once with: pip3 install pypdf'); }
+      if (!tb.ocr_ok) { notes.push('Photo reading is not set up yet — the person who runs Eirene can fix it once with: brew install tesseract'); }
+      setupEl.textContent = notes.join(' ');
+    }
+    var lessonsNow = document.getElementById('lessonsNow');
+    if (lessonsNow) {
+      if (!tb.lessons) { lessonsNow.textContent = 'No lessons set for today.'; }
+      else if (!tb.current_title) { lessonsNow.textContent = 'Lessons ' + tb.lessons + ' — load a textbook first, so Eirene has something to teach from.'; }
+      else {
+        var fTxt = 'Lessons ' + tb.lessons + ' from ' + tb.current_title + ': found ' + ((tb.found || []).join(', ') || 'none');
+        if ((tb.missing || []).length) { fTxt += '; not in this book: ' + tb.missing.join(', '); }
+        fTxt += '.';
+        lessonsNow.textContent = fTxt;
+      }
+    }
+    // Attention flags — teacher only. A NEW flag (one this browser has
+    // not seen before) gets a big colored banner.
+    // The banner color matches the flag kind: red = off-topic, amber =
+    // struggling, purple = cheating. Stuck and safety alerts keep their
+    // own colors.
+    var flags = d.flags || [];
+    // One shared chime for every kind of teacher-attention item: flags,
+    // safety alerts, new "To check" items, student questions, and desk
+    // requests — they just pass their items, with ids, to chimeForNew.
+    chimeForNew(flags.concat(d.alerts || []).concat(d.checks || []).concat(d.questions || []).concat(d.desk || []));
+    var fHtml = '';
+    flags.forEach(function (f) {
+      var cls = f.color || 'red';
+      var label = f.kind || 'flag';
+      var countTxt = (f.count && f.count > 1) ? ' — ' + f.count + ' times' : '';
+      fHtml += '<div class="flagBanner ' + cls + '">' + esc(f.student) + ' is ' + label + countTxt + ': ' + esc(f.detail) + ' <button class="flagSeen" onclick="markFlagSeen(\'' + f.id + '\')">Seen</button></div>';
+    });
+    document.getElementById('flags').innerHTML = fHtml;
+    var dkHtml = '';
+    (d.desk || []).forEach(function (k) {
+      dkHtml += '<div class="deskBanner">' + esc(k.student) + ' needs you at their desk! <button class="flagSeen" onclick="markQuestionSeen(\'' + k.id + '\')">Seen</button></div>';
+    });
+    document.getElementById('desk').innerHTML = dkHtml;
+    window._checks = d.checks || [];
+    window._students = d.students || [];
+    // Never wipe a correction the teacher is typing: the dashboard
+    // refreshes every 15 seconds, and rebuilding this section would
+    // erase the half-typed text. Skip the rebuild while typing, and
+    // keep any unsent text across rebuilds.
+    var typingFix = document.activeElement && document.activeElement.id && document.activeElement.id.indexOf('fix-') === 0;
+    if (!typingFix) {
+      var savedFix = {};
+      document.querySelectorAll('textarea[id^="fix-"]').forEach(function (t) { savedFix[t.id] = t.value; });
+      var cHtml = '';
+      if (d.checks && d.checks.length) {
+        cHtml = '<div class="card check"><b>To check — Eirene told a student they were wrong or close:</b>';
+        d.checks.forEach(function (c, i) {
+          cHtml += '<p>' + c.time + ' — <b>' + esc(c.name) + '</b> asked: ' + esc(c.question) + '<br><b>Eirene:</b> ' + esc(c.answer);
+          if (c.resolved) {
+            cHtml += '<br><b style="color:#2e7d32">Corrected:</b> ' + esc(c.correction);
+          } else {
+            cHtml += '<br><textarea id="fix-' + i + '" rows="2" style="width:100%;margin-top:6px" placeholder="Type the right answer here..."></textarea><br><button onclick="sendFix(' + i + ')">Send correction to ' + esc(c.name) + '</button>';
+          }
+          cHtml += '</p>';
+        });
+        cHtml += '</div>';
+      }
+      document.getElementById('checks').innerHTML = cHtml;
+      Object.keys(savedFix).forEach(function (id) {
+        var t = document.getElementById(id);
+        if (t) { t.value = savedFix[id]; }
+      });
+    }
+    var aHtml = '';
+    if (d.alerts.length) {
+      aHtml = '<div class="card alert"><b>Alerts — please check:</b>';
+      d.alerts.forEach(function (a) { aHtml += '<p>' + a.time + ' — <b>' + esc(a.name) + '</b>: ' + esc(a.question) + '</p>'; });
+      aHtml += '</div>';
+    }
+    document.getElementById('alerts').innerHTML = aHtml;
+    var typingWhisper = document.activeElement && document.activeElement.id && document.activeElement.id.indexOf('whisper-') === 0;
+    if (!typingWhisper) {
+    var savedWhisper = {};
+    document.querySelectorAll('input[id^="whisper-"]').forEach(function (t) { savedWhisper[t.id] = t.value; });
+    var sHtml = '';
+    if (!d.students.length) { sHtml = '<p class="muted">No chats yet.</p>'; }
+    var ordered = d.students.slice();
+    // Most urgent flag color first: red (off-topic), purple (cheating), amber (struggling).
+    var urg = {'red': 0, 'purple': 1, 'amber': 2};
+    var rank = function (s) { var kinds = (s.flags || []).map(function (f) { return f.color; }); var best = 9; kinds.forEach(function (c) { if (urg[c] !== undefined && urg[c] < best) { best = urg[c]; } }); return best; };
+    ordered.sort(function (a, b) { var r = rank(a) - rank(b); return r !== 0 ? r : (b.last < a.last ? -1 : (b.last > a.last ? 1 : 0)); });
+    window._students = ordered;
+    ordered.forEach(function (s, i) {
+      var cardCls = 'card';
+      var fBadges = '';
+      var bestColor = null;
+      (s.flags || []).forEach(function (f) {
+        var cap = f.color.charAt(0).toUpperCase() + f.color.slice(1);
+        fBadges += ' <span class="flagBadge' + cap + '">' + esc(f.kind) + ((f.count && f.count > 1) ? ' x' + f.count : '') + '</span>';
+        if (!bestColor || urg[f.color] < urg[bestColor]) { bestColor = f.color; }
+      });
+      if (bestColor) { cardCls = 'card flagCard' + bestColor.charAt(0).toUpperCase() + bestColor.slice(1); }
+      sHtml += '<div class="' + cardCls + '"><b>' + esc(s.name) + '</b> — ' + s.questions + ' questions, last active ' + s.last + fBadges;
+      if (s.stuck) { sHtml += ' • <span class="badge">said stuck ' + s.stuck + 'x</span>'; }
+      if (s.may_be_stuck) { sHtml += ' • <span class="badge">may be stuck</span>'; }
+      s.recent.forEach(function (r) {
+        sHtml += '<p class="qa"><b>' + r.time + ' — ' + esc(s.name) + ':</b> ' + esc(r.q) + '<br><b>Eirene:</b> ' + esc(r.a);
+        if (r.flagged) { sHtml += ' <span class="badge">check this</span>'; }
+        sHtml += '</p>';
+      });
+      (s.questions || []).forEach(function (q) {
+        sHtml += '<div class="teacherQ"><b>' + esc(q.time) + ' — asked the teacher:</b> ' + esc(q.text) + ' <button class="flagSeen" onclick="markQuestionSeen(\'' + q.id + '\')">Done</button></div>';
+      });
+      sHtml += '<br><input id="whisper-' + i + '" placeholder="Whisper to ' + esc(s.name) + '..." style="padding:8px;font-size:16px;width:100%;box-sizing:border-box;margin-top:6px"><br><button onclick="sendWhisper(' + i + ')">Whisper to ' + esc(s.name) + '</button>';
+      if (window._whisperSentTo === s.name) { sHtml += ' <span style="color:#2e7d32">Sent</span>'; }
+      sHtml += '</div>';
+    });
+    document.getElementById('students').innerHTML = sHtml;
+    Object.keys(savedWhisper).forEach(function (id) {
+      var t = document.getElementById(id);
+      if (t) { t.value = savedWhisper[id]; }
+    });
+    }
+    var wHtml = '';
+    if (d.whispers && d.whispers.length) {
+      wHtml = '<div class="card"><b>Whispers sent:</b>';
+      d.whispers.forEach(function (w) {
+        wHtml += '<p>' + w.time + ' — to <b>' + esc(w.student) + '</b>: ' + esc(w.message) + '</p>';
+      });
+      wHtml += '</div>';
+    }
+    document.getElementById('whispers').innerHTML = wHtml;
+    var tHtml = d.topics.length ? d.topics.map(function (t) { return esc(t[0]) + ' (' + t[1] + ')'; }).join(', ') : 'None yet.';
+    document.getElementById('topics').innerHTML = '<p>' + tHtml + '</p>';
+  } catch (e) {
+    document.getElementById('totals').textContent = 'Could not load the dashboard. Is the Eirene server running?';
+  }
+}
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+async function sendFix(i) {
+  var d = window._checks[i];
+  var box = document.getElementById('fix-' + i);
+  var text = box.value.trim();
+  if (!text) { return; }
+  await fetch('/api/correct', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: d.name, question: d.question, correction: text, for_time: d.time})});
+  load();
+}
+async function sendWhisper(i) {
+  var s = (window._students || [])[i];
+  if (!s) { return; }
+  var box = document.getElementById('whisper-' + i);
+  var text = box.value.trim();
+  if (!text) { return; }
+  await fetch('/api/whisper', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({student: s.name, message: text})});
+  box.value = '';
+  window._whisperSentTo = s.name;
+  load();
+}
+async function startQuiz() {
+  var box = document.getElementById('quizStudentInput');
+  var name = box.value.trim();
+  if (!name) { return; }
+  if (!confirm('Start the quiz for ' + name + '? This resets their score and starts at question 1.')) { return; }
+  await fetch('/api/quiz/start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({student: name})});
+  box.value = '';
+  load();
+}
+async function stopQuiz() {
+  var box = document.getElementById('quizStudentInput');
+  var name = box.value.trim();
+  if (!name) { return; }
+  await fetch('/api/quiz/stop', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({student: name})});
+  box.value = '';
+  load();
+}
+async function setSubject() {
+  var sel = document.getElementById('subjectSelect');
+  await fetch('/api/subject', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({subject: sel.value})});
+  load();
+}
+async function setTopic() {
+  var box = document.getElementById('topicInput');
+  var text = box.value.trim();
+  if (!text) { return; }
+  await fetch('/api/topic', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({topic: text})});
+  box.value = '';
+  load();
+}
+async function clearTopic() {
+  if (!confirm('Clear the session topic?')) { return; }
+  document.getElementById('topicInput').value = '';
+  await fetch('/api/topic', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({topic: ''})});
+  load();
+}
+async function savePlan() {
+  var box = document.getElementById('planInput');
+  var text = box.value.trim();
+  if (!text) { return; }
+  await fetch('/api/plan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: text})});
+  box.value = '';
+  load();
+}
+async function clearPlan() {
+  if (!confirm('Clear the lesson plan?')) { return; }
+  document.getElementById('planInput').value = '';
+  await fetch('/api/plan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title: ''})});
+  load();
+}
+async function usePlan(i) {
+  var p = (window._plans || [])[i];
+  if (!p) { return; }
+  await fetch('/api/plan/use', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: p.name})});
+  load();
+}
+async function stepDone() {
+  await fetch('/api/plan/step', {method: 'POST'});
+  load();
+}
+async function uploadPdf() {
+  var input = document.getElementById('pdfInput');
+  var statusEl = document.getElementById('textbookStatus');
+  if (!input.files || !input.files.length) { statusEl.textContent = 'Choose a PDF file first.'; return; }
+  var fd = new FormData();
+  fd.append('kind', 'pdf');
+  fd.append('title', document.getElementById('bookTitleInput').value.trim());
+  fd.append('pdf', input.files[0]);
+  statusEl.textContent = 'Reading the PDF...';
+  try {
+    var res = await fetch('/api/textbook/upload', {method: 'POST', body: fd});
+    var d = await res.json();
+    if (!res.ok) { statusEl.textContent = d.error || 'That PDF could not be read.'; return; }
+    statusEl.textContent = 'Added "' + d.book.title + '" — ' + d.book.pages + ' page(s), ' + d.book.chars + ' characters of text.';
+    input.value = '';
+    document.getElementById('bookTitleInput').value = '';
+    load();
+  } catch (e) { statusEl.textContent = 'Could not reach the server. Try again in a moment.'; }
+}
+async function uploadPhotos() {
+  var input = document.getElementById('photoInput');
+  var statusEl = document.getElementById('textbookStatus');
+  if (!input.files || !input.files.length) { statusEl.textContent = 'Choose one or more photos first.'; return; }
+  var fd = new FormData();
+  fd.append('kind', 'photo');
+  fd.append('title', document.getElementById('bookTitleInput').value.trim());
+  for (var i = 0; i < input.files.length; i++) { fd.append('photos', input.files[i]); }
+  statusEl.textContent = 'Reading the photos... this can take a minute.';
+  try {
+    var res = await fetch('/api/textbook/upload', {method: 'POST', body: fd});
+    var d = await res.json();
+    if (!res.ok) { statusEl.textContent = d.error || 'Those photos could not be read.'; return; }
+    statusEl.textContent = 'Added "' + d.book.title + '" — ' + d.book.pages + ' page(s) read.' + (d.note || '');
+    input.value = '';
+    document.getElementById('bookTitleInput').value = '';
+    load();
+  } catch (e) { statusEl.textContent = 'Could not reach the server. Try again in a moment.'; }
+}
+async function selectBook(i) {
+  var b = (window._textbooks || [])[i];
+  if (!b) { return; }
+  await fetch('/api/textbook/select', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: b.id})});
+  load();
+}
+async function removeBook(i) {
+  var b = (window._textbooks || [])[i];
+  if (!b) { return; }
+  if (!confirm('Remove "' + b.title + '"? Its text will be deleted from this computer.')) { return; }
+  await fetch('/api/textbook/remove', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: b.id})});
+  load();
+}
+async function setLessons() {
+  var box = document.getElementById('lessonsInput');
+  var text = box.value.trim();
+  if (!text) { return; }
+  await fetch('/api/lessons', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({lessons: text})});
+  load();
+}
+async function clearLessons() {
+  document.getElementById('lessonsInput').value = '';
+  await fetch('/api/lessons', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({lessons: ''})});
+  load();
+}
+async function clearLog() {
+  if (!confirm('Clear the class log? A backup copy stays on this computer.')) { return; }
+  await fetch('/api/clear', {method: 'POST'});
+  load();
+}
+load();
+updateChimeToggle();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

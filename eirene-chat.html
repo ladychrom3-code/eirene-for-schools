@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Eirene</title>
+<style>body{font-family:system-ui,sans-serif;background:#ffe6f2;color:#333;max-width:700px;margin:20px auto;padding:0 16px}h1{color:#c2185b}textarea{width:100%;height:90px}button{background:#d63384;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-size:16px;margin:4px 4px 4px 0}button.danger{background:#b00020}#chat{white-space:pre-wrap;background:#fff;padding:12px;border-radius:8px;min-height:120px}#past{display:none;background:#fff;padding:12px;border-radius:8px;margin-top:12px;white-space:pre-wrap}#memNote{font-size:14px;color:#666}</style></head>
+<body>
+<h1>Eirene</h1>
+<p>Your personal assistant and tutor. This page works on this Wi-Fi while the Eirene server is running.</p>
+<p id="memNote"></p>
+<p id="topicNote" style="font-size:15px;color:#c2185b"></p>
+<div id="chat">Hi, I am Eirene. What would you like to talk about or study today?</div>
+<br>
+<label for="studentName">Your first name:</label>
+<input id="studentName" placeholder="First name" style="padding:8px;font-size:16px">
+<br><br>
+<textarea id="msg" placeholder="Type a message to Eirene..."></textarea>
+<br><br>
+<button onclick="sendMsg()">Send to Eirene</button>
+<button onclick="sendStuck()">I'm stuck</button>
+<button onclick="saveChat()">Save this chat</button>
+<button onclick="togglePast()">Past chats</button>
+<button class="danger" onclick="emergencyReset()">Emergency memory reset</button>
+<div style="background:#fff;padding:12px;border-radius:8px;margin-top:12px">
+<b>Ask my teacher for help</b> — only your teacher sees this. The other students never see it.
+<br><br>
+<input id="teacherQ" placeholder="Type a question for your teacher..." style="padding:8px;font-size:16px;width:100%;box-sizing:border-box">
+<br>
+<button onclick="sendTeacherQ()">Send to my teacher</button>
+<button onclick="sendDeskRequest()">I need help — come to my desk</button>
+<span id="teacherNote" style="color:#2e7d32;font-size:14px"></span>
+</div>
+<div id="past"></div>
+<script>
+var HISTORY_KEY = 'eirene-chat-history-v1';
+var SAVED_KEY = 'eirene-saved-chats-v1';
+var GREETING = 'Hi, I am Eirene. What would you like to talk about or study today?';
+var memoryText = '';
+var messages = [];
+var chatBox = document.getElementById('chat');
+var pastBox = document.getElementById('past');
+var memNote = document.getElementById('memNote');
+var NAME_KEY = 'eirene-student-name-v1';
+var nameInput = document.getElementById('studentName');
+try { nameInput.value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+nameInput.addEventListener('change', function () { try { localStorage.setItem(NAME_KEY, nameInput.value.trim()); } catch (e) {} render(); checkWhispers(); checkQuiz(); });
+function studentName() { return nameInput.value.trim(); }
+
+function saveHistory() {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(messages)); } catch (e) {}
+}
+
+function normName(s) { return String(s || '').trim().toLowerCase(); }
+
+function render() {
+  var out = GREETING;
+  var me = normName(studentName());
+  for (var i = 0; i < messages.length; i++) {
+    if (messages[i].whisper && normName(messages[i].student) !== me) { continue; }
+    out += '\n\n' + (messages[i].role === 'user' ? 'You: ' : 'Eirene: ') + messages[i].content;
+  }
+  chatBox.textContent = out;
+}
+
+function loadHistory() {
+  try {
+    var h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    if (h && h.length) { messages = h; }
+  } catch (e) { messages = []; }
+  render();
+}
+
+fetch('eirene-memory.txt').then(function (r) {
+  if (!r.ok) { throw new Error('no memory file'); }
+  return r.text();
+}).then(function (t) {
+  memoryText = t.trim();
+  memNote.textContent = 'Memory loaded: Eirene remembers what Nicole has taught her.';
+}).catch(function () {
+  memNote.textContent = 'Memory file not found — chatting without it.';
+});
+
+var SHOWN_KEY = 'eirene-shown-corrections-v1';
+var shownCorrections = {};
+try { shownCorrections = JSON.parse(localStorage.getItem(SHOWN_KEY) || '{}'); } catch (e) { shownCorrections = {}; }
+async function checkCorrections() {
+  var name = studentName();
+  if (!name) { return; }
+  try {
+    var res = await fetch('/api/corrections?name=' + encodeURIComponent(name));
+    var d = await res.json();
+    var fresh = false;
+    (d.corrections || []).forEach(function (c) {
+      var key = c.time + '|' + c.question;
+      if (!shownCorrections[key]) {
+        shownCorrections[key] = true;
+        fresh = true;
+        messages.push({role: 'assistant', content: 'Your teacher: ' + c.correction});
+      }
+    });
+    if (fresh) {
+      try { localStorage.setItem(SHOWN_KEY, JSON.stringify(shownCorrections)); } catch (e) {}
+      saveHistory();
+      render();
+    }
+  } catch (e) {}
+}
+checkCorrections();
+setInterval(checkCorrections, 15000);
+
+async function checkTopic() {
+  try {
+    var res = await fetch('/api/topic');
+    var d = await res.json();
+    var el = document.getElementById('topicNote');
+    if (!el) { return; }
+    var topic = d.topic || '';
+    var note = '';
+    try {
+      var pres = await fetch('/api/plan');
+      var pd = await pres.json();
+      var plan = pd.plan;
+      if (plan && plan.title) {
+        if (plan.complete) { note = 'Today we are working on: ' + plan.title + ' — plan complete!'; }
+        else if (plan.steps && plan.steps.length) { note = 'Today we are working on: ' + plan.title + ' — Step ' + ((plan.current || 0) + 1) + ' of ' + plan.steps.length + ': ' + plan.steps[plan.current || 0]; }
+        else { note = 'Today we are working on: ' + plan.title; }
+      }
+    } catch (e) {}
+    if (!note) { note = topic ? 'Today we are working on: ' + topic : ''; }
+    try {
+      var tres = await fetch('/api/textbooks');
+      var td = await tres.json();
+      if (td.current_title && td.lessons) {
+        var tbNote = 'Lessons ' + td.lessons + ' from ' + td.current_title;
+        if (note) { note = note.replace('Today we are working on: ', 'Today we are working on: ' + tbNote + ' — '); }
+        else { note = 'Today we are working on: ' + tbNote; }
+      }
+    } catch (e) {}
+    el.textContent = note;
+  } catch (e) {}
+}
+checkTopic();
+setInterval(checkTopic, 15000);
+
+async function checkWhispers() {
+  var name = studentName();
+  if (!name) { return; }
+  try {
+    var res = await fetch('/api/whispers?student=' + encodeURIComponent(name));
+    var d = await res.json();
+    var fresh = false;
+    (d.whispers || []).forEach(function (w) {
+      var seen = messages.some(function (m) { return m.wid === w.id; });
+      if (!seen) {
+        messages.push({role: 'assistant', content: 'Your teacher: ' + w.message, whisper: true, student: w.student, wid: w.id});
+        fresh = true;
+      }
+    });
+    if (fresh) { saveHistory(); render(); }
+  } catch (e) {}
+}
+checkWhispers();
+setInterval(checkWhispers, 15000);
+
+loadHistory();
+
+// Quiz mode: when the teacher has started a quiz for this student,
+// the current question appears here by itself — the student does not
+// have to type anything first. Each question is shown once: a question
+// already in the chat (asked here, or inside Eirene's last reply) is
+// never added again.
+function checkQuiz() {
+  var name = studentName();
+  if (!name) { return; }
+  fetch('/api/quiz?student=' + encodeURIComponent(name)).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.active || !d.question) { return; }
+    var head = 'Question ' + (d.index + 1) + ' of ' + d.total;
+    var seen = messages.some(function (m) { return m.content && m.content.indexOf(head) !== -1; });
+    if (!seen) {
+      messages.push({role: 'assistant', content: d.question});
+      saveHistory();
+      render();
+    }
+  }).catch(function () {});
+}
+checkQuiz();
+setInterval(checkQuiz, 15000);
+
+async function sendMsg() {
+  var input = document.getElementById('msg');
+  var text = input.value.trim();
+  if (!text) { return; }
+  var name = studentName();
+  if (!name) { chatBox.textContent += '\n\nPlease type your first name above first, so your teacher knows who is asking.'; return; }
+  messages.push({role: 'user', content: text});
+  input.value = '';
+  render();
+  chatBox.textContent += '\n\nEirene is thinking...';
+  var apiMessages = [];
+  if (memoryText) {
+    apiMessages.push({role: 'system', content: 'This is what you remember about Nicole and yourself:\n\n' + memoryText});
+  }
+  for (var i = 0; i < messages.length; i++) { apiMessages.push(messages[i]); }
+  try {
+    var res = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: name, messages: apiMessages})});
+    var data = await res.json();
+    var reply = (data.message && data.message.content) || 'I did not get an answer back.';
+    messages.push({role: 'assistant', content: reply});
+    saveHistory();
+    render();
+  } catch (e) {
+    render();
+    chatBox.textContent += '\n\nEirene is not reachable right now. Make sure the Eirene server is running on the school computer, and you are on the same Wi-Fi.';
+  }
+}
+
+async function sendStuck() {
+  var name = studentName();
+  if (!name) { chatBox.textContent += '\n\nPlease type your first name above first.'; return; }
+  try {
+    await fetch('/api/stuck', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: name})});
+    chatBox.textContent += '\n\nYou told your teacher you are stuck. Keep going, or wait for help.';
+  } catch (e) {
+    chatBox.textContent += '\n\nCould not reach your teacher right now. Try again in a moment.';
+  }
+}
+
+function showTeacherNote(text) {
+  var el = document.getElementById('teacherNote');
+  if (el) { el.textContent = text; }
+}
+
+async function sendTeacherQ() {
+  // A question for the teacher only — never a chat message to Eirene,
+  // never saved in the chat history, never seen by other students.
+  // The confirmation is a plain page note, for this student only.
+  var name = studentName();
+  if (!name) { showTeacherNote('Please type your first name above first.'); return; }
+  var box = document.getElementById('teacherQ');
+  var text = box.value.trim();
+  if (!text) { return; }
+  try {
+    var res = await fetch('/api/ask-teacher', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({student: name, question: text})});
+    if (!res.ok) { throw new Error('bad status'); }
+    box.value = '';
+    showTeacherNote('Sent to your teacher.');
+  } catch (e) {
+    showTeacherNote('Could not reach your teacher right now. Try again in a moment.');
+  }
+}
+
+async function sendDeskRequest() {
+  var name = studentName();
+  if (!name) { showTeacherNote('Please type your first name above first.'); return; }
+  try {
+    var res = await fetch('/api/desk-request', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({student: name})});
+    if (!res.ok) { throw new Error('bad status'); }
+    showTeacherNote('Sent — your teacher will come to your desk.');
+  } catch (e) {
+    showTeacherNote('Could not reach your teacher right now. Try again in a moment.');
+  }
+}
+
+function transcript() {
+  var out = 'Eirene chat — ' + new Date().toLocaleString() + '\n\n' + GREETING;
+  var me = normName(studentName());
+  for (var i = 0; i < messages.length; i++) {
+    if (messages[i].whisper && normName(messages[i].student) !== me) { continue; }
+    out += '\n\n' + (messages[i].role === 'user' ? 'You: ' : 'Eirene: ') + messages[i].content;
+  }
+  return out;
+}
+
+function saveChat() {
+  var text = transcript();
+  try {
+    var saved = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+    saved.push({date: new Date().toISOString(), text: text});
+    localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+  } catch (e) {}
+  var blob = new Blob([text], {type: 'text/plain'});
+  var a = document.createElement('a');
+  var d = new Date();
+  var name = 'eirene-chat-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.txt';
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function togglePast() {
+  if (pastBox.style.display === 'block') { pastBox.style.display = 'none'; return; }
+  var saved = [];
+  try { saved = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch (e) {}
+  if (!saved.length) { pastBox.textContent = 'No saved chats yet. Use "Save this chat" to keep one.'; pastBox.style.display = 'block'; return; }
+  pastBox.innerHTML = '';
+  var title = document.createElement('div');
+  title.textContent = 'Past chats — tap one to read it:';
+  pastBox.appendChild(title);
+  saved.forEach(function (item, idx) {
+    var b = document.createElement('button');
+    var first = item.text.split('\n').slice(2, 4).join(' ').slice(0, 60);
+    b.textContent = new Date(item.date).toLocaleString() + (first ? ' — ' + first : '');
+    b.onclick = function () {
+      var pre = document.createElement('div');
+      pre.textContent = item.text;
+      pastBox.innerHTML = '';
+      var back = document.createElement('button');
+      back.textContent = 'Back to list';
+      back.onclick = togglePast;
+      pastBox.appendChild(back);
+      pastBox.appendChild(pre);
+    };
+    pastBox.appendChild(b);
+    pastBox.appendChild(document.createElement('br'));
+  });
+  pastBox.style.display = 'block';
+}
+
+function emergencyReset() {
+  if (!confirm('Emergency memory reset: this clears Eirene\'s memory of all past conversations on this page. Her lessons in her memory file stay. Continue?')) { return; }
+  try {
+    localStorage.removeItem(HISTORY_KEY);
+    localStorage.removeItem(SAVED_KEY);
+  } catch (e) {}
+  messages = [];
+  pastBox.style.display = 'none';
+  render();
+  chatBox.textContent += '\n\nMemory reset. Starting fresh — her lessons are still in her memory file.';
+}
+</script>
+</body>
+</html>
